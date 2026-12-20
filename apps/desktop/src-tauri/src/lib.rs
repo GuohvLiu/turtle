@@ -1,3 +1,4 @@
+mod bar;
 mod hotkeys;
 mod locale;
 
@@ -5,7 +6,7 @@ use serde::Serialize;
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem, Submenu},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Manager,
+    AppHandle, Emitter, Manager,
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
@@ -30,11 +31,32 @@ fn app_info(app: AppHandle) -> AppInfo {
     }
 }
 
+/// 叫出浮条：尺寸与位置先回到横态，再显示并抢焦点，最后通知前端换排版。
+///
+/// 前端收到事件只改渲染，不再回调命令，免得来回打转。
 fn show_bar(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
+        let _ = bar::apply(&win, bar::BarState::Bar);
         let _ = win.show();
         let _ = win.set_focus();
+        let _ = app.emit("bar:state", "bar");
     }
+}
+
+/// 前端点按钮换形态时调这个，尺寸与位置都在 Rust 算好再写回窗口。
+///
+/// `content` 是前端量出的内容宽度，传一次记一次，托盘与热键唤出时接着用。
+#[tauri::command]
+fn set_bar_state(
+    window: tauri::WebviewWindow,
+    state: bar::BarState,
+    content: Option<f64>,
+) -> Result<(), String> {
+    if let Some(length) = content {
+        bar::remember(length);
+    }
+
+    bar::apply(&window, state).map_err(|err| err.to_string())
 }
 
 fn tray(app: &AppHandle, text: &locale::Tray) -> Result<(), Box<dyn std::error::Error>> {
@@ -106,12 +128,15 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![app_info])
+        .invoke_handler(tauri::generate_handler![app_info, set_bar_state])
         .setup(|app| {
             let handle = app.handle().clone();
             let text = locale::tray();
             tray(&handle, &text)?;
             hotkey(&handle)?;
+            if let Some(win) = handle.get_webview_window("main") {
+                let _ = bar::apply(&win, bar::BarState::Bar);
+            }
             Ok(())
         })
         .run(tauri::generate_context!())

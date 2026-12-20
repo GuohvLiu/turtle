@@ -5,7 +5,11 @@
   },
   "bar": {
     "connecting": "读取中",
-    "failed": "读取失败"
+    "failed": "读取失败",
+    "expand": "展开浮条",
+    "collapse": "收起",
+    "toSide": "侧态",
+    "toBar": "横态"
   },
   "tray": {
     "tooltip": "鳄龟截图",

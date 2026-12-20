@@ -5,7 +5,11 @@
   },
   "bar": {
     "connecting": "Loading",
-    "failed": "Unavailable"
+    "failed": "Unavailable",
+    "expand": "Open the bar",
+    "collapse": "Fold to dot",
+    "toSide": "Side",
+    "toBar": "Bar"
   },
   "tray": {
     "tooltip": "Turtle",
